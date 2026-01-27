@@ -109,8 +109,29 @@ void Application::runWebMode() {
     return;
   }
 
-  // Start web server
+  // Initialize printer output
+  m_printerOutput.begin();
+
+  // Start web server with printer callbacks
   m_server.start();
+  m_server.setPrintTestBannerCallback(
+      [this]() -> bool { return m_printerOutput.printTestBanner(); });
+  m_server.setPrintImageDataCallback(
+      [this](const uint8_t *data, size_t len) -> bool {
+        return m_printerOutput.printImageData(data, len);
+      });
+  m_server.setPrintDensityCallback(
+      [this](uint8_t density) { m_printerOutput.setPrintDensity(density); });
+
+  // Set progress callback to send SSE events
+  m_printerOutput.setProgressCallback(
+      [this](int current, int total, const String &message, bool completed) {
+        String jsonMsg =
+            "{\"current\":" + String(current) + ",\"total\":" + String(total) +
+            ",\"message\":\"" + message +
+            "\",\"completed\":" + (completed ? "true" : "false") + "}";
+        m_server.sendEvent(jsonMsg, "print-progress");
+      });
 
   // Create UI
   WebModeUI ui(WiFi.localIP());
@@ -193,6 +214,7 @@ void Application::onImageCompleteDirect() {
 
 void Application::onImageCompleteWeb() {
   if (s_instance) {
-    s_instance->m_server.sendEvent(s_instance->m_imageBuffer.toPGMBase64(), "image");
+    s_instance->m_server.sendEvent(s_instance->m_imageBuffer.toPGMBase64(),
+                                   "image");
   }
 }

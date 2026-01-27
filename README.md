@@ -2,7 +2,7 @@
 
 ![Demo](./media/image_1.png)
 
-Game Boy Printer emulator implementation for the [Lilka](https://lilka.dev) v2. This project captures images sent from Game Boy Camera or other Game Boy Printer compatible games, displays them on the Lilka screen, saves to SD card, and provides a web interface for wireless image reception and viewing.
+Game Boy Printer emulator implementation for the [Lilka](https://lilka.dev) v2. This project captures images sent from Game Boy Camera or other Game Boy Printer compatible games, displays them on the Lilka screen, saves to SD card, and provides a web interface for wireless image reception and viewing.<br>It also supports printing images and text to a real Game Boy Printer.
 
 ## Quick Start
 
@@ -50,10 +50,19 @@ Game Boy Printer emulator implementation for the [Lilka](https://lilka.dev) v2. 
 ### Web Mode
 - ✅ Captures Game Boy Printer data via link cable
 - ✅ Web-based interface for wireless image viewing
+- ✅ **Print to Game Boy Printer** - Send images and text to the Game Boy Printer
+- ✅ **Text printing** - Type text in the browser and print it on Game Boy Printer with:
+  - Adjustable font size (8-24px)
+  - Text alignment (left, center, right, justify)
+  - Word wrap or character split modes
+  - Automatic line wrapping and pagination
+- ✅ **Print density control** (0-127) - Adjust darkness of printed output
 - ✅ Real-time Server-Sent Events (SSE) for live progress updates
 - ✅ Automatic image conversion to PNG format
+- ✅ Upload and print custom images from your computer
+- ✅ Print test banner for troubleshooting
 - ✅ Direct image download from browser
-- ✅ Modern React-based UI with Tailwind CSS
+- ✅ Modern React-based UI with shadcn/ui components and Tailwind CSS
 - ✅ Responsive design for desktop and mobile devices
 
 ## Hardware Requirements
@@ -64,35 +73,53 @@ Game Boy Printer emulator implementation for the [Lilka](https://lilka.dev) v2. 
 - **Level Shifter** (5V to 3.3V, 4-channel) - Required for voltage conversion
 - **Micro SD card** (optional, for saving images in direct mode)
 - **WiFi Access Point** (optional, for web mode)
+- **Game Boy Printer** (optional, for printing from web interface on Game Boy Printer)
 
 ## Wiring
+
+### Option 1: Receiving from Game Boy (Direct Mode / Web Mode Receive)
 
 Connect the Game Boy Link Cable to the Lilka extension port via a four-channel 5V to 3.3V level shifter:
 
 ```
-Game Boy Link Pin  ->  Level Shifter  ->  Lilka ESP32
-Pin 1 (VCC 5V)     ->  HV  -> LV      ->  3.3V (Extension Port)
-Pin 2 (SIN)        ->  HV1 -> LV1     ->  GPIO 21 (Extension Port)
-Pin 3 (SCK)        ->  HV3 -> LV3     ->  GPIO 48 (Extension Port)
-Pin 4 (SOUT)       ->  HV2 -> LV2     ->  GPIO 47 (Extension Port)
-Pin 6 (GND)        ->  GND -> GND     ->  GND (Extension Port)
+Game Boy Link Cable  ->  Level Shifter  ->  Lilka ESP32
+Pin 1 (VCC 5V)       ->  HV  -> LV      ->  3.3V (Extension Port)
+Pin 2 (SIN)          ->  HV1 -> LV1     ->  GPIO 21 (Extension Port)
+Pin 3 (SCK)          ->  HV3 -> LV3     ->  GPIO 48 (Extension Port)
+Pin 4 (SOUT)         ->  HV2 -> LV2     ->  GPIO 47 (Extension Port)
+Pin 6 (GND)          ->  GND -> GND     ->  GND (Extension Port)
 ```
+
+![Wiring](/media/wiring_option_1.png)
+
+
+### Option 2: Printing on Game Boy Printer (Web Mode Print)
+
+Connect the Game Boy Printer Link Cable to the Lilka via a four-channel 5V to 3.3V level shifter, DC step-up to 5v, Arduino Pro Mini and P-MOSFET for power control
+
+![Wiring](/media/wiring_option_2.png)
 
 **Important Notes:**
 - Pin 5 (SD) is not used in this project
 - Level shifter is **required** - direct connection will damage the ESP32
 - Use the Lilka extension port for all connections
 
-![Wiring](/media/wiring.png)
+For Option 2:
+- **Arduino Pro Mini** is used to interface with the Game Boy Printer
+- **DC-DC Step-Up Converter** is required to provide stable 5V power to the Arduino Pro Mini
+- **P-MOSFET is required** to control Arduino Pro Mini power. Used IRF4905 or equivalent.
+- The Lilka acts as the master device when printing to a real Game Boy Printer
 
 ## 3D Printed Enclosure
 
-The `stl/` folder contains 3D printable files for a custom adapter enclosure that houses the level shifter and provides a clean connection between the Game Boy Link Cable and the Lilka.
+The `stl/` folder contains 3D printable files for a custom adapter enclosure
 
 ### Files
 
-- **`top.stl`** - Top cover of the enclosure
-- **`bottom.stl`** - Bottom base with compartment for level shifter
+- **`top.stl`** - Top cover of the enclosure for Option 1
+- **`bottom.stl`** - Bottom base of the enclosure for Option 1
+- **`top2.stl`** - Top cover of enclosure for Option 2
+- **`bottom2.stl`** - Bottom base of enclosure for Option 2
 
 ## Installation
 
@@ -161,20 +188,48 @@ Images are saved to SD card as `/gb-printer/image_000.png`, `/gb-printer/image_0
 2. Connect the Game Boy Link Cable as described in the wiring section
 3. Select **"Web Mode"** from the main menu
 4. Wait for WiFi connection, the device will display its IP address once connected
-6. Open a web browser on any device connected to the same WiFi network
-7. Navigate to the displayed IP address (e.g., `http://192.168.1.100`)
-8. The web interface will load
-9. On your Game Boy initiate a print
-10. Progress indicator will appear on the page
-11. Once complete, the image appears on the page
-12. Click **"Save"** to save as PNG, or **"Save All"** to download all images
+5. Open a web browser on any device connected to the same WiFi network
+6. Navigate to the displayed IP address (e.g., `http://192.168.1.100`)
+7. The web interface will load with two tabs: **Receive Images** and **Print Images**
+
+#### Receiving Images from Game Boy
+1. Click on the **"Receive Images"** tab
+2. On your Game Boy initiate a print
+3. Progress indicator will appear on the page
+4. Once complete, the image appears on the page
+5. Click **"Save"** to download individual images, or **"Save All"** to download all images
+
+#### Printing to Real Game Boy Printer
+1. Connect a real Game Boy Printer as described in Option 2 of the Wiring section
+2. Click on the **"Print Images"** tab
+3. Adjust **Print Density** slider (0-127) to control darkness (64 is normal)
+4. Choose from three printing options:
+   
+   **Option A: Upload and Print Custom Image**
+   - Click **"Choose Image"**
+   - Select any image file from your computer
+   - Image will be automatically converted to Game Boy format (160px wide, 4 shades of gray)
+   - Click **"Print Image"** to send to the printer
+   
+   **Option B: Print Text**
+   - Enter text in the textarea
+   - Adjust **Font Size** (8-24px) using +/- buttons
+   - Select **Text Alignment**: Left, Center, Right, or Justify
+   - Toggle **Word Wrap**: "Wrap" keeps words intact, "Split" allows mid-word breaks
+   - Click **"Print"** to send text to the printer
+   
+   **Option C: Print Test Image**
+   - Click **"Print Test Image"** at the bottom
+   - Useful for verifying printer connection and testing density settings
 
 **Web Interface Features:**
 - Real-time progress updates via Server-Sent Events (SSE)
-- Automatic image conversion from PGM to PNG
+- Automatic image conversion from PGM to PNG in receive mode
+- Automatic image conversion from any format to Game Boy Printer format
 - Image history (multiple images in one session)
 - Responsive design for mobile and desktop
 - No page refresh required
+- Live print progress tracking
 
 ## Image Format
 
@@ -241,29 +296,55 @@ This project consists of two main components:
    - Command processing (INIT, DATA, PRINT, etc.)
    - Progress and completion callbacks
 
-3. **UI Managers** (`ui_manager.h/cpp`)
+3. **GbpPrinterOutput** (`gbp_printer_output.h/cpp`)
+   - Implements Game Boy Printer master mode
+   - Sends commands to real Game Boy Printer
+   - UART1 communication (GPIO 43/44) at 115200 baud
+   - P-MOSFET power control (GPIO 14) for Arduino power management
+   - Print density control (0x00-0x7F)
+   - Progress tracking with SSE event callbacks
+   - Handles test image, custom images, and text printing
+   - Sequential packet transmission with delays
+
+4. **UI Managers** (`ui_manager.h/cpp`)
    - **DirectModeUI**: Progress dialogs, image display, save button handling
-   - **WebModeUI**: Connection info display
+   - **WebModeUI**: Connection info display with IP address
    - Clean separation from business logic
 
-4. **Application** (`application.h/cpp`)
+5. **Application** (`application.h/cpp`)
    - Orchestrates all components
    - Manages mode transitions (menu → direct/web → menu)
    - WiFi setup and server lifecycle
-   - Coordinates callbacks between protocol and UI
+   - Coordinates callbacks between protocol, printer output, and UI
 
-5. **Web Server** (`gbp_server.h/cpp`)
+6. **Web Server** (`gbp_server.h/cpp`)
    - AsyncWebServer for HTTP requests
    - Server-Sent Events (SSE) for real-time updates
+   - Print endpoints:
+     - `/print-test` - Print test image
+     - `/print-image` - Upload and print custom images (multipart/form-data)
+   - Density parameter support via URL query strings
+   - Callback system for printer operations
    - Static asset serving
 
 #### Web Frontend (React + TypeScript)
 
    - Built with Vite for fast development
    - React 19 with TypeScript for type safety
-   - Shadcn UI and Tailwind CSS for styling
-   - Real-time EventSource API for SSE
-   - Client-side PGM to PNG conversion using pngts library
+   - Shadcn UI components for modern, accessible interface
+   - Tailwind CSS for styling
+   - Two-tab interface: Receive Images and Print Images
+   - Real-time EventSource API for SSE connection
+   - Client-side image processing:
+     - Canvas API for text rendering with Floyd-Steinberg dithering
+     - Image scaling and format conversion to Game Boy tiles
+     - Support for custom fonts, alignment, and word wrapping
+   - Print controls:
+     - Density slider (0-127)
+     - Font size adjuster (8-24px)
+     - Text alignment buttons (left/center/right/justify)
+     - Word wrap toggle (wrap/split)
+     - File upload for custom images
    - Embedded into firmware as C header files
 
 ### Game Boy Printer Protocol
@@ -307,37 +388,49 @@ The Game Boy Printer uses a packet-based protocol over the link cable:
 
 ```
 lilka-gb-printer/
-├── src/                     # ESP32 firmware source
-│   ├── application.cpp      # Main application coordinator
-│   ├── gbp_pkt.cpp          # Packet parsing implementation
-│   ├── gbp_serial_io.cpp    # Serial communication & interrupts
-│   ├── gbp_server.cpp       # Web server & SSE handling
-│   ├── image_buffer.cpp     # Image storage & PNG encoding
-│   ├── main.cpp             # Main application logic & menu
-│   ├── printer_protocol.cpp # GB protocol & serial I/O
-│   ├── ui_manager.cpp       # UI components (Direct/Web modes)
-│   └── wifi_config.cpp      # WiFi credential management
-├── include/                 # Header files
-│   ├── application.h        # Application coordinator interface
+├── src/                        # ESP32 firmware source
+│   ├── application.cpp         # Main application coordinator
+│   ├── gbp_pkt.cpp             # Packet parsing implementation
+│   ├── gbp_printer_output.cpp  # Printer output to real GB Printer
+│   ├── gbp_serial_io.cpp       # Serial communication & interrupts
+│   ├── gbp_server.cpp          # Web server & SSE handling + print endpoints
+│   ├── image_buffer.cpp        # Image storage & PNG encoding
+│   ├── main.cpp                # Main application logic & menu
+│   ├── printer_protocol.cpp    # GB protocol & serial I/O
+│   ├── ui_manager.cpp          # UI components (Direct/Web modes)
+│   └── wifi_config.cpp         # WiFi credential management
+├── include/                    # Header files
+│   ├── application.h           # Application coordinator interface
 │   ├── gameboy_printer_protocol.h  # Protocol constants
-│   ├── gbp_cbuff.h         # Circular buffer for serial data
-│   ├── gbp_pkt.h           # Packet parser interface
-│   ├── gbp_serial_io.h     # Serial I/O interface
-│   ├── gbp_server.h        # Web server interface
-│   ├── gbp_web_assets.h    # Embedded web assets (auto-generated)
-│   ├── image_buffer.h      # Image buffer & encoding interface
-│   ├── printer_protocol.h  # Protocol handler interface
-|   ├── ui_manager.h        # UI manager interfaces
-│   └── wifi_config.h       # WiFi configuration (user-created)
-├── frontend/               # React web application
+│   ├── gbp_cbuff.h             # Circular buffer for serial data
+│   ├── gbp_pkt.h               # Packet parser interface
+│   ├── gbp_printer_output.h    # Printer output interface
+│   ├── gbp_serial_io.h         # Serial I/O interface
+│   ├── gbp_server.h            # Web server interface
+│   ├── gbp_web_assets.h        # Embedded web assets (auto-generated)
+│   ├── image_buffer.h          # Image buffer & encoding interface
+│   ├── printer_protocol.h      # Protocol handler interface
+|   ├── ui_manager.h            # UI manager interfaces
+│   └── wifi_config.h           # WiFi configuration
+├── frontend/                   # React web application
 │   ├── src/
-│   │   ├── App.tsx         # Main application component
+│   │   ├── App.tsx             # Main application component
+│   │   ├── contexts/
+│   │   │   ├── SSEContext.tsx        # SSE Provider component
+│   │   │   └── sse-context.ts        # SSE Context definition
 │   │   ├── hooks/
-│   │   │   └── useGameBoyPrinter.ts  # SSE connection hook
-│   │   └── components/     # UI components
+│   │   │   ├── useGameBoyPrinter.ts  # Image reception hook
+│   │   │   ├── usePrintProgress.ts   # Print progress hook
+│   │   │   └── useSSE.ts             # Shared SSE connection
+│   │   └── components/
+│   │       ├── PrintImagesTab.tsx    # Print interface
+│   │       ├── ReceiveImagesTab.tsx  # Image reception interface
+│   │       └── ui/                   # Shadcn UI components
 │   ├── package.json        # NPM dependencies
 │   ├── vite.config.ts      # Vite build configuration
 │   └── postbuild-assets.js # Asset embedding script
+├── arduino/                # Arduino sketch for GB Printer bridge
+│   └── Arduino_interface.ino  # Serial bridge for printer communication
 ├── stl/                    # 3D printable enclosure files
 ├── platformio.ini          # PlatformIO configuration
 └── README.md               # This file
@@ -390,6 +483,15 @@ The build process:
 - Verify Game Boy is properly sending data (try with original printer if available)
 - Check serial monitor for error messages
 
+### Printing to Game Boy Printer not working
+- Verify Arduino bridge is uploaded and running (check Arduino serial monitor at 115200 baud)
+- Ensure P-MOSFET is wired correctly for power control (GPIO 14)
+- Check that UART1 pins (GPIO 43/44) are connected
+- Test with "Print Test Image" first to verify basic connectivity
+- Verify Game Boy Printer has fresh batteries and thermal paper
+- Check serial monitor for printer status responses
+- Try adjusting print density (lower values = lighter, higher = darker)
+
 ### SD card not detected
 - Ensure SD card is properly inserted
 - Format SD card as FAT32
@@ -410,6 +512,12 @@ The build process:
 - Verify EventSource connection is established
 - Ensure Game Boy is actually sending data (check serial monitor)
 - Try refreshing the page
+
+### Text printing issues
+- If text is cut off, reduce font size or enable word wrap
+- For very long text, it will be split across multiple packets automatically
+- Characters not printing correctly: Ensure monospace font is being used
+- Alignment issues: Try different alignment modes or adjust font size
 
 ## Compatible Games
 

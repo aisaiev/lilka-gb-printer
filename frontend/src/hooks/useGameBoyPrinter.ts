@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import type { PrintedImage } from '@/types/image';
 import { readPgm, convertToPng } from 'pgmts/browser';
 import { MESSAGES } from '@/constants/ui';
+import { useSSE } from './useSSE';
 
 import type { PngResult } from 'pgmts';
 
@@ -24,9 +25,10 @@ function pngResultToDataUrl(pngResult: PngResult): string {
 }
 
 export function useGameBoyPrinter() {
+  const { eventSource, error: connectionError } = useSSE();
   const [images, setImages] = useState<PrintedImage[]>([]);
   const [progress, setProgress] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [processingError, setProcessingError] = useState<string | null>(null);
 
   const handleImageEvent = useCallback(async (data: string): Promise<void> => {
     try {
@@ -47,7 +49,7 @@ export function useGameBoyPrinter() {
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : 'Failed to process image';
-      setError(errorMessage);
+      setProcessingError(errorMessage);
       console.error(
         '%cImage processing error:',
         'color: red; font-weight: bold',
@@ -57,40 +59,27 @@ export function useGameBoyPrinter() {
   }, []);
 
   useEffect(() => {
-    const eventSource = new EventSource('/events');
+    if (!eventSource) return;
 
-    eventSource.onopen = () => {
-      console.log(
-        `%c${MESSAGES.SERVER_CONNECTED}`,
-        'color: green; font-weight: bold',
-      );
-      setError(null);
-    };
-
-    eventSource.onerror = (event) => {
-      console.error(
-        `%c${MESSAGES.ERROR_EVENT_SOURCE}`,
-        'color: red; font-weight: bold',
-        event,
-      );
-      setError('Connection to Lilka lost');
-    };
-
-    eventSource.addEventListener('progress', (event: MessageEvent<string>) => {
+    const handleProgress = (event: MessageEvent<string>) => {
       const progressValue = Number(event.data);
       if (!isNaN(progressValue)) {
         setProgress(progressValue);
       }
-    });
+    };
 
-    eventSource.addEventListener('image', (event: MessageEvent<string>) => {
+    const handleImage = (event: MessageEvent<string>) => {
       void handleImageEvent(event.data);
-    });
+    };
+
+    eventSource.addEventListener('progress', handleProgress);
+    eventSource.addEventListener('image', handleImage);
 
     return () => {
-      eventSource.close();
+      eventSource.removeEventListener('progress', handleProgress);
+      eventSource.removeEventListener('image', handleImage);
     };
-  }, [handleImageEvent]);
+  }, [eventSource, handleImageEvent]);
 
-  return { images, progress, error };
+  return { images, progress, error: connectionError || processingError };
 }
