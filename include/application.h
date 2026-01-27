@@ -1,6 +1,7 @@
 #ifndef APPLICATION_H
 #define APPLICATION_H
 
+#include "gbp_printer_output.h"
 #include "gbp_server.h"
 #include "image_buffer.h"
 #include "printer_protocol.h"
@@ -23,6 +24,7 @@ private:
   ImageBuffer m_imageBuffer;
   PrinterProtocol m_protocol;
   GbpServer m_server;
+  GbpPrinterOutput m_printerOutput;
 
   // UI
   UIManager *m_currentUI;
